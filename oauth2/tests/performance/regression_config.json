@@ -1,0 +1,115 @@
+{
+  "max_duration_increase": 10.0,
+  "max_memory_increase": 15.0,
+  "max_allocation_increase": 20.0,
+  "min_operations": 1000,
+  "iterations": 5,
+  "warmup_iterations": 2,
+  "test_cases": {
+    "TokenGeneration": {
+      "max_duration_increase": 5.0,
+      "min_operations": 10000,
+      "description": "Token generation performance test",
+      "critical": true
+    },
+    "TokenValidation": {
+      "max_duration_increase": 5.0,
+      "min_operations": 10000,
+      "description": "Token validation performance test",
+      "critical": true
+    },
+    "ConcurrentRequests": {
+      "max_duration_increase": 15.0,
+      "min_operations": 1000,
+      "concurrent_users": 100,
+      "description": "Concurrent request handling test",
+      "critical": true
+    },
+    "DatabaseOperations": {
+      "max_duration_increase": 20.0,
+      "min_operations": 500,
+      "description": "Database operation performance test",
+      "critical": false
+    }
+  },
+  "monitoring": {
+    "enabled": true,
+    "metrics": [
+      "duration_ms",
+      "allocated_bytes",
+      "alloc_objects",
+      "cpu_percent",
+      "memory_mb"
+    ],
+    "alert_thresholds": {
+      "duration_ms": 1000,
+      "memory_mb": 512,
+      "cpu_percent": 80
+    }
+  },
+  "reporting": {
+    "save_history": true,
+    "max_history_entries": 100,
+    "generate_graphs": true,
+    "alert_on_regression": true,
+    "notification_channels": [
+      "email",
+      "slack"
+    ]
+  },
+  "schedule": {
+    "run_on_commit": true,
+    "run_daily": true,
+    "run_time": "00:00",
+    "timezone": "UTC"
+  },
+  "environment": {
+    "warm_up_period": "30s",
+    "cool_down_period": "30s",
+    "isolation_level": "high",
+    "required_resources": {
+      "min_cpu_cores": 2,
+      "min_memory_gb": 4,
+      "min_disk_space_gb": 10
+    }
+  },
+  "analysis": {
+    "trend_detection": {
+      "enabled": true,
+      "window_size": 10,
+      "threshold": 2.0
+    },
+    "anomaly_detection": {
+      "enabled": true,
+      "algorithm": "z_score",
+      "sensitivity": 2.0
+    },
+    "correlation_analysis": {
+      "enabled": true,
+      "metrics": [
+        "cpu_percent",
+        "memory_mb",
+        "duration_ms"
+      ]
+    }
+  },
+  "optimization": {
+    "auto_tune": {
+      "enabled": true,
+      "parameters": [
+        "min_operations",
+        "iterations",
+        "warmup_iterations"
+      ],
+      "target_confidence": 0.95
+    },
+    "resource_management": {
+      "enabled": true,
+      "max_parallel_tests": 4,
+      "resource_quotas": {
+        "cpu_percent": 80,
+        "memory_percent": 80
+      }
+    }
+  }
+}

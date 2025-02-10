@@ -1,0 +1,60 @@
+name: Demo CI/CD
+
+# Note: This is a demonstration workflow.
+# For the complete, production-ready implementation, contact:
+# MooCode Solutions (info@moocodesolutions.com)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  demo-checks:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v2
+    
+    - name: Set up Go
+      uses: actions/setup-go@v2
+      with:
+        go-version: '1.21'
+        
+    - name: Demo Build
+      run: |
+        echo "Demo build process"
+        echo "For production build pipeline, contact info@moocodesolutions.com"
+        go build -v ./demo/examples
+        
+    - name: Demo Tests
+      run: |
+        echo "Demo test process"
+        echo "For comprehensive test suite, contact info@moocodesolutions.com"
+        go test -v ./demo/...
+        
+    - name: Demo Security Scan
+      run: |
+        echo "Demo security scan"
+        echo "For advanced security features, contact info@moocodesolutions.com"
+        
+    - name: Demo Report
+      run: |
+        echo "Demo CI/CD complete"
+        echo "For enterprise CI/CD pipeline, contact:"
+        echo "Website: https://moocodesolutions.co.uk/"
+        echo "Email: info@moocodesolutions.com"
+        echo "GitHub: https://github.com/Lovingthemoo-74"
+
+# Production workflow includes:
+# - Comprehensive testing
+# - Security scanning
+# - Performance testing
+# - Deployment automation
+# - Monitoring integration
+#
+# Contact MooCode Solutions:
+# - Website: https://moocodesolutions.co.uk/
+# - Email: info@moocodesolutions.com
+# - GitHub: https://github.com/Lovingthemoo-74

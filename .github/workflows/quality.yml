@@ -1,0 +1,193 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  go-quality:
+    name: Go Code Quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21'
+          check-latest: true
+      
+      - name: Install golangci-lint
+        run: curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v1.55.0
+      
+      - name: Run golangci-lint
+        run: golangci-lint run --timeout=5m
+      
+      - name: Run go vet
+        run: go vet ./...
+      
+      - name: Check formatting
+        run: |
+          if [ -n "$(gofmt -l .)" ]; then
+            echo "The following files are not formatted correctly:"
+            gofmt -l .
+            exit 1
+          fi
+      
+      - name: Run staticcheck
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          staticcheck ./...
+      
+      - name: Check code coverage
+        run: |
+          go test -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out
+      
+      - name: Upload coverage report
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./coverage.out
+          flags: unittests
+
+  ts-quality:
+    name: TypeScript Code Quality
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oauth2/admin/ui
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run ESLint
+        run: npm run lint
+      
+      - name: Run Prettier check
+        run: npm run format:check
+      
+      - name: Run TypeScript check
+        run: npm run type-check
+      
+      - name: Run tests with coverage
+        run: npm run test:coverage
+      
+      - name: Upload coverage report
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./coverage/lcov.info
+          flags: frontend
+
+  sonarcloud:
+    name: SonarCloud Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarcloud-github-action@master
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.projectKey=company_oauth2-module
+            -Dsonar.organization=company
+            -Dsonar.sources=.
+            -Dsonar.exclusions=**/*_test.go,**/vendor/**,**/node_modules/**
+            -Dsonar.tests=.
+            -Dsonar.test.inclusions=**/*_test.go
+            -Dsonar.go.coverage.reportPaths=coverage.out
+            -Dsonar.javascript.lcov.reportPaths=oauth2/admin/ui/coverage/lcov.info
+
+  security:
+    name: Security Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Run gosec
+        uses: securego/gosec@master
+        with:
+          args: ./...
+      
+      - name: Run nancy
+        run: |
+          go list -json -m all | nancy sleuth
+      
+      - name: Run npm audit
+        working-directory: oauth2/admin/ui
+        run: npm audit
+      
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v2
+        with:
+          languages: go,javascript
+          
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v2
+
+  complexity:
+    name: Complexity Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Run gocyclo
+        run: |
+          go install github.com/fzipp/gocyclo/cmd/gocyclo@latest
+          gocyclo -over 15 .
+      
+      - name: Run cognitive complexity check
+        run: |
+          go install github.com/uudashr/gocognit/cmd/gocognit@latest
+          gocognit -over 20 .
+      
+      - name: Check file length
+        run: |
+          find . -name "*.go" -exec wc -l {} \; | awk '$1 > 500 {print "File too long:", $2}'
+          find . -name "*.ts" -o -name "*.tsx" -exec wc -l {} \; | awk '$1 > 300 {print "File too long:", $2}'
+
+  report:
+    name: Quality Report
+    needs: [go-quality, ts-quality, sonarcloud, security, complexity]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Generate report
+        run: |
+          echo "# Code Quality Report" > report.md
+          echo "## Status" >> report.md
+          echo "- Go Quality: ${{ needs.go-quality.result }}" >> report.md
+          echo "- TS Quality: ${{ needs.ts-quality.result }}" >> report.md
+          echo "- SonarCloud: ${{ needs.sonarcloud.result }}" >> report.md
+          echo "- Security: ${{ needs.security.result }}" >> report.md
+          echo "- Complexity: ${{ needs.complexity.result }}" >> report.md
+      
+      - name: Upload report
+        uses: actions/upload-artifact@v3
+        with:
+          name: quality-report
+          path: report.md
+      
+      - name: Notify on failure
+        if: failure()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          fields: repo,message,commit,author,action,eventName,ref,workflow,job,took
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

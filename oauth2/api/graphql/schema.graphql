@@ -1,0 +1,319 @@
+"""
+OAuth2 GraphQL API Schema
+"""
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+"""
+Root query type
+"""
+type Query {
+  """
+  Get a token by ID
+  """
+  token(id: ID!): Token
+
+  """
+  List tokens for a user
+  """
+  tokens(userId: ID!, filter: TokenFilter): [Token!]!
+
+  """
+  Get a client by ID
+  """
+  client(id: ID!): Client
+
+  """
+  List all clients
+  """
+  clients(filter: ClientFilter): [Client!]!
+
+  """
+  Get a user by ID
+  """
+  user(id: ID!): User
+
+  """
+  List all users
+  """
+  users(filter: UserFilter): [User!]!
+
+  """
+  Get audit logs
+  """
+  auditLogs(filter: AuditFilter): [AuditLog!]!
+}
+
+"""
+Root mutation type
+"""
+type Mutation {
+  """
+  Create a new token
+  """
+  createToken(input: CreateTokenInput!): TokenPayload!
+
+  """
+  Revoke a token
+  """
+  revokeToken(id: ID!): TokenPayload!
+
+  """
+  Create a new client
+  """
+  createClient(input: CreateClientInput!): ClientPayload!
+
+  """
+  Update a client
+  """
+  updateClient(id: ID!, input: UpdateClientInput!): ClientPayload!
+
+  """
+  Delete a client
+  """
+  deleteClient(id: ID!): ClientPayload!
+
+  """
+  Create a new user
+  """
+  createUser(input: CreateUserInput!): UserPayload!
+
+  """
+  Update a user
+  """
+  updateUser(id: ID!, input: UpdateUserInput!): UserPayload!
+
+  """
+  Delete a user
+  """
+  deleteUser(id: ID!): UserPayload!
+}
+
+"""
+Token object
+"""
+type Token {
+  id: ID!
+  userId: ID!
+  clientId: ID!
+  type: TokenType!
+  scope: String!
+  accessToken: String!
+  refreshToken: String
+  expiresAt: DateTime!
+  issuedAt: DateTime!
+  revokedAt: DateTime
+  deviceCode: String
+  userCode: String
+}
+
+"""
+Client object
+"""
+type Client {
+  id: ID!
+  secret: String!
+  name: String!
+  redirectUris: [String!]!
+  grantTypes: [GrantType!]!
+  scopes: [String!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  isConfidential: Boolean!
+}
+
+"""
+User object
+"""
+type User {
+  id: ID!
+  username: String!
+  email: String!
+  isActive: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  lastLoginAt: DateTime
+  mfaEnabled: Boolean!
+}
+
+"""
+Audit log object
+"""
+type AuditLog {
+  id: ID!
+  userId: ID
+  clientId: ID
+  action: String!
+  resource: String!
+  resourceId: String!
+  status: String!
+  ip: String!
+  userAgent: String!
+  details: JSON
+  createdAt: DateTime!
+}
+
+"""
+Token filter input
+"""
+input TokenFilter {
+  userId: ID
+  clientId: ID
+  type: TokenType
+  isRevoked: Boolean
+  startDate: DateTime
+  endDate: DateTime
+}
+
+"""
+Client filter input
+"""
+input ClientFilter {
+  name: String
+  grantType: GrantType
+  scope: String
+  isConfidential: Boolean
+}
+
+"""
+User filter input
+"""
+input UserFilter {
+  username: String
+  email: String
+  isActive: Boolean
+  mfaEnabled: Boolean
+}
+
+"""
+Audit log filter input
+"""
+input AuditFilter {
+  userId: ID
+  clientId: ID
+  action: String
+  resource: String
+  status: String
+  startDate: DateTime
+  endDate: DateTime
+}
+
+"""
+Create token input
+"""
+input CreateTokenInput {
+  userId: ID!
+  clientId: ID!
+  type: TokenType!
+  scope: String!
+  deviceCode: String
+  userCode: String
+}
+
+"""
+Create client input
+"""
+input CreateClientInput {
+  name: String!
+  redirectUris: [String!]!
+  grantTypes: [GrantType!]!
+  scopes: [String!]!
+  isConfidential: Boolean!
+}
+
+"""
+Update client input
+"""
+input UpdateClientInput {
+  name: String
+  redirectUris: [String!]
+  grantTypes: [GrantType!]
+  scopes: [String!]
+  isConfidential: Boolean
+}
+
+"""
+Create user input
+"""
+input CreateUserInput {
+  username: String!
+  email: String!
+  password: String!
+  isActive: Boolean
+  mfaEnabled: Boolean
+}
+
+"""
+Update user input
+"""
+input UpdateUserInput {
+  username: String
+  email: String
+  password: String
+  isActive: Boolean
+  mfaEnabled: Boolean
+}
+
+"""
+Token mutation response
+"""
+type TokenPayload {
+  token: Token
+  errors: [Error!]
+}
+
+"""
+Client mutation response
+"""
+type ClientPayload {
+  client: Client
+  errors: [Error!]
+}
+
+"""
+User mutation response
+"""
+type UserPayload {
+  user: User
+  errors: [Error!]
+}
+
+"""
+Error object
+"""
+type Error {
+  code: String!
+  message: String!
+  path: [String!]
+}
+
+"""
+Token type enum
+"""
+enum TokenType {
+  ACCESS
+  REFRESH
+  DEVICE_CODE
+}
+
+"""
+Grant type enum
+"""
+enum GrantType {
+  AUTHORIZATION_CODE
+  CLIENT_CREDENTIALS
+  REFRESH_TOKEN
+  DEVICE_CODE
+}
+
+"""
+DateTime scalar
+"""
+scalar DateTime
+
+"""
+JSON scalar
+"""
+scalar JSON

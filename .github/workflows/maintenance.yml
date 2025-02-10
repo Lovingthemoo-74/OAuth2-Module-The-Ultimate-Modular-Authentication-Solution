@@ -1,0 +1,164 @@
+name: Weekly Maintenance
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'  # Run every Monday at midnight
+  workflow_dispatch:      # Allow manual trigger
+
+jobs:
+  security-patches:
+    name: Security Patches Review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Check Go vulnerabilities
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+      
+      - name: Check NPM vulnerabilities
+        working-directory: oauth2/admin/ui
+        run: npm audit
+      
+      - name: Check Docker base images
+        run: |
+          docker pull company/oauth2-module:latest
+          trivy image company/oauth2-module:latest
+      
+      - name: Create security report
+        run: |
+          echo "# Security Patches Report" > security-report.md
+          echo "## Vulnerabilities Found" >> security-report.md
+          echo "### Go Dependencies" >> security-report.md
+          govulncheck ./... >> security-report.md
+          echo "### NPM Dependencies" >> security-report.md
+          (cd oauth2/admin/ui && npm audit) >> security-report.md
+          echo "### Docker Images" >> security-report.md
+          trivy image company/oauth2-module:latest >> security-report.md
+      
+      - name: Upload report
+        uses: actions/upload-artifact@v3
+        with:
+          name: security-report
+          path: security-report.md
+
+  dependency-updates:
+    name: Update Dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Update Go dependencies
+        run: |
+          go get -u ./...
+          go mod tidy
+      
+      - name: Update NPM dependencies
+        working-directory: oauth2/admin/ui
+        run: |
+          npm update
+          npm audit fix
+      
+      - name: Create dependency report
+        run: |
+          echo "# Dependency Updates Report" > dependency-report.md
+          echo "## Go Dependencies" >> dependency-report.md
+          go list -u -m all >> dependency-report.md
+          echo "## NPM Dependencies" >> dependency-report.md
+          (cd oauth2/admin/ui && npm outdated) >> dependency-report.md
+      
+      - name: Upload report
+        uses: actions/upload-artifact@v3
+        with:
+          name: dependency-report
+          path: dependency-report.md
+
+  error-logs:
+    name: Error Logs Review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Download logs from production
+        run: |
+          # Download logs from cloud provider
+          aws s3 cp s3://oauth2-logs/production/errors.log ./errors.log
+      
+      - name: Analyze error patterns
+        run: |
+          echo "# Error Log Analysis" > error-report.md
+          echo "## Error Patterns" >> error-report.md
+          awk '/ERROR/ {print}' errors.log | sort | uniq -c | sort -nr >> error-report.md
+          echo "## Error Rates" >> error-report.md
+          awk '/ERROR/ {print substr($1,1,10)}' errors.log | uniq -c >> error-report.md
+      
+      - name: Upload report
+        uses: actions/upload-artifact@v3
+        with:
+          name: error-report
+          path: error-report.md
+
+  performance-metrics:
+    name: Performance Metrics Review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Download metrics
+        run: |
+          # Download metrics from monitoring system
+          curl -o metrics.json https://monitoring.example.com/api/metrics
+      
+      - name: Analyze performance
+        run: |
+          echo "# Performance Analysis" > performance-report.md
+          echo "## Response Times" >> performance-report.md
+          jq '.response_times' metrics.json >> performance-report.md
+          echo "## Error Rates" >> performance-report.md
+          jq '.error_rates' metrics.json >> performance-report.md
+          echo "## Resource Usage" >> performance-report.md
+          jq '.resource_usage' metrics.json >> performance-report.md
+      
+      - name: Upload report
+        uses: actions/upload-artifact@v3
+        with:
+          name: performance-report
+          path: performance-report.md
+
+  maintenance-report:
+    name: Generate Maintenance Report
+    needs: [security-patches, dependency-updates, error-logs, performance-metrics]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download reports
+        uses: actions/download-artifact@v3
+        with:
+          path: reports
+      
+      - name: Combine reports
+        run: |
+          echo "# Weekly Maintenance Report" > maintenance-report.md
+          echo "## Security Patches" >> maintenance-report.md
+          cat reports/security-report/security-report.md >> maintenance-report.md
+          echo "## Dependency Updates" >> maintenance-report.md
+          cat reports/dependency-report/dependency-report.md >> maintenance-report.md
+          echo "## Error Logs" >> maintenance-report.md
+          cat reports/error-report/error-report.md >> maintenance-report.md
+          echo "## Performance Metrics" >> maintenance-report.md
+          cat reports/performance-report/performance-report.md >> maintenance-report.md
+      
+      - name: Upload combined report
+        uses: actions/upload-artifact@v3
+        with:
+          name: maintenance-report
+          path: maintenance-report.md
+      
+      - name: Send report to team
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          fields: repo,message,commit,author,action,eventName,ref,workflow,job,took
+          text: "Weekly maintenance report is ready! Check the artifacts for details."
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

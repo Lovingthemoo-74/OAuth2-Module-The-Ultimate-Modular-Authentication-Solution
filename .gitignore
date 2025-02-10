@@ -1,0 +1,95 @@
+# Binaries and build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+dist/
+
+# Go specific
+*.o
+*.a
+_obj
+_test
+_testmain.go
+
+# IDE specific
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Dependency directories
+vendor/
+node_modules/
+
+# Environment files
+.env
+.env.local
+*.env.*
+config.yaml
+!config.example.yaml
+
+# Test coverage
+coverage.txt
+coverage.html
+*.cover
+*.out
+
+# Debug files
+debug
+*.log
+*.log.*
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# Redis data
+*.rdb
+*.aof
+
+# Generated documentation
+docs/api/generated/
+
+# Certificates and keys
+*.pem
+*.key
+*.crt
+*.csr
+*.srl
+
+# Build and deployment artifacts
+*.tar.gz
+*.zip
+*.tgz
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+
+# Cache directories
+.cache/
+.npm/
+.yarn/
+
+# Test artifacts
+test-results/
+junit.xml
+report.xml
+
+# Docker volumes
+docker/data/
+docker/logs/
+
+# Custom development files
+TODO.private.md
+NOTES.md
+*.local.*

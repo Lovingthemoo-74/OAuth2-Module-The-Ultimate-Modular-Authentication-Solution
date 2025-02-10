@@ -1,0 +1,105 @@
+# OAuth2 Module Demo Configuration
+# Note: This is a demonstration version.
+# For the complete, production-ready implementation, contact:
+# MooCode Solutions (info@moocodesolutions.com)
+
+# Basic Configuration
+# Production version includes comprehensive configuration options
+server:
+  port: 8080
+  host: localhost
+
+# Security Settings
+# Production version includes advanced security features
+security:
+  # Basic security options shown
+  # Production includes:
+  # - Zero Trust configuration
+  # - Quantum-resistant settings
+  # - Advanced monitoring
+  # - Threat detection
+  rateLimit:
+    enabled: true
+    rate: 100
+    burst: 10
+  
+  ipBlocking:
+    enabled: true
+    maxAttempts: 5
+    blockDuration: 3600
+
+# Storage Configuration
+# Production version includes advanced storage options
+storage:
+  # Basic storage settings shown
+  # Production includes:
+  # - High availability
+  # - Replication
+  # - Performance tuning
+  # - Monitoring
+  type: memory  # Demo only, production supports multiple backends
+
+# Token Settings
+# Production version includes advanced token configuration
+tokens:
+  # Basic token settings shown
+  # Production includes:
+  # - Advanced algorithms
+  # - Custom claims
+  # - Security policies
+  accessToken:
+    lifetime: 3600
+  refreshToken:
+    lifetime: 86400
+
+# Monitoring
+# Production version includes comprehensive monitoring
+monitoring:
+  # Basic monitoring shown
+  # Production includes:
+  # - Real-time metrics
+  # - Advanced logging
+  # - Alert system
+  # - Performance tracking
+  enabled: true
+  logLevel: info
+
+# For the complete, production-ready implementation with:
+# - Advanced security features
+# - High availability options
+# - Performance optimization
+# - Professional support
+#
+# Contact MooCode Solutions:
+# - Website: https://moocodesolutions.co.uk/
+# - Email: info@moocodesolutions.com
+# - GitHub: https://github.com/Lovingthemoo-74
+
+# Example of full version configuration:
+#
+# security:
+#   zeroTrust:
+#     enabled: true
+#     trustScoring: true
+#     contextValidation: true
+#   
+#   quantumResistant:
+#     enabled: true
+#     algorithm: "kyber1024"
+#   
+#   monitoring:
+#     realTime: true
+#     threatDetection: true
+#     auditLogging: true
+#
+# storage:
+#   type: distributed
+#   replication: true
+#   highAvailability: true
+#   monitoring: true
+#
+# monitoring:
+#   realTime: true
+#   metrics: true
+#   alerting: true
+#   reporting: true

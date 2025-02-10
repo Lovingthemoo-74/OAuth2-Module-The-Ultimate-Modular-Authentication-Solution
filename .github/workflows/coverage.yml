@@ -1,0 +1,193 @@
+name: Test Coverage
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 0 * * 0'  # Run weekly on Sunday
+  workflow_dispatch:
+
+jobs:
+  go-coverage:
+    name: Go Test Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21'
+          check-latest: true
+      
+      - name: Install dependencies
+        run: |
+          go mod download
+          go install github.com/axw/gocov/gocov@latest
+          go install github.com/AlekSi/gocov-xml@latest
+      
+      - name: Run unit tests with coverage
+        run: |
+          go test -v -race -coverprofile=coverage.txt -covermode=atomic ./...
+          go tool cover -func=coverage.txt
+      
+      - name: Generate coverage report
+        run: |
+          gocov convert coverage.txt > coverage.json
+          gocov-xml < coverage.json > coverage.xml
+      
+      - name: Check coverage threshold
+        run: |
+          COVERAGE=$(go tool cover -func=coverage.txt | grep total | awk '{print $3}' | sed 's/%//')
+          if (( $(echo "$COVERAGE < 80" | bc -l) )); then
+            echo "Test coverage is below 80%: $COVERAGE%"
+            exit 1
+          fi
+      
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./coverage.txt
+          flags: go-unittests
+          fail_ci_if_error: true
+
+  ts-coverage:
+    name: TypeScript Test Coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oauth2/admin/ui
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run tests with coverage
+        run: npm run test:coverage
+      
+      - name: Check coverage threshold
+        run: |
+          COVERAGE=$(cat coverage/coverage-summary.json | jq -r '.total.lines.pct')
+          if (( $(echo "$COVERAGE < 80" | bc -l) )); then
+            echo "Test coverage is below 80%: $COVERAGE%"
+            exit 1
+          fi
+      
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./coverage/lcov.info
+          flags: typescript-tests
+          fail_ci_if_error: true
+
+  integration-coverage:
+    name: Integration Test Coverage
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:alpine
+        ports:
+          - 6379:6379
+      mongodb:
+        image: mongo:latest
+        ports:
+          - 27017:27017
+      postgres:
+        image: postgres:alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: oauth2_test
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21'
+          check-latest: true
+      
+      - name: Run integration tests
+        run: |
+          go test -v -tags=integration -coverprofile=integration.txt -covermode=atomic ./...
+          go tool cover -func=integration.txt
+        env:
+          REDIS_URL: redis://localhost:6379
+          MONGO_URL: mongodb://localhost:27017
+          POSTGRES_URL: postgres://postgres:postgres@localhost:5432/oauth2_test
+      
+      - name: Upload integration coverage
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./integration.txt
+          flags: integration-tests
+          fail_ci_if_error: true
+
+  e2e-coverage:
+    name: E2E Test Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up environment
+        run: docker-compose -f docker-compose.test.yml up -d
+      
+      - name: Run E2E tests
+        run: |
+          npm install -g cypress
+          cypress run --config video=false
+      
+      - name: Upload E2E coverage
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./cypress-coverage/lcov.info
+          flags: e2e-tests
+          fail_ci_if_error: true
+      
+      - name: Cleanup
+        run: docker-compose -f docker-compose.test.yml down
+
+  coverage-report:
+    name: Generate Coverage Report
+    needs: [go-coverage, ts-coverage, integration-coverage, e2e-coverage]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download coverage reports
+        uses: actions/download-artifact@v3
+        with:
+          path: coverage
+      
+      - name: Generate combined report
+        run: |
+          echo "# Coverage Report" > report.md
+          echo "## Coverage by Type" >> report.md
+          echo "- Go Unit Tests: $(cat coverage/go/coverage.txt | grep total | awk '{print $3}')" >> report.md
+          echo "- TypeScript Tests: $(cat coverage/ts/coverage-summary.json | jq -r '.total.lines.pct')%" >> report.md
+          echo "- Integration Tests: $(cat coverage/integration/coverage.txt | grep total | awk '{print $3}')" >> report.md
+          echo "- E2E Tests: $(cat coverage/e2e/lcov-report/index.html | grep -o 'Total Coverage: [0-9.]*%' | cut -d' ' -f3)" >> report.md
+      
+      - name: Upload report
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage-report
+          path: report.md
+      
+      - name: Notify on low coverage
+        if: failure()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          fields: repo,message,commit,author,action,eventName,ref,workflow,job,took
+          text: "Test coverage is below threshold! Check the report for details."
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

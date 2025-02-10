@@ -1,0 +1,291 @@
+@startuml OAuth2 System Architecture
+
+' Style settings
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundCorner 10
+skinparam componentStyle uml2
+
+' Title
+title OAuth2 Module Architecture
+
+' Components
+package "Core" {
+    [Server] as server
+    [TokenManager] as tokenMgr
+    [DeviceFlow] as deviceFlow
+    database "Storage" {
+        [Redis]
+        [MongoDB]
+        [PostgreSQL]
+    }
+}
+
+package "Security" {
+    [PasswordValidator] as pwdVal
+    [WebAuthn] as webauthn
+    [JWKRotator] as jwkRot
+    [CertPinner] as certPin
+    [ZeroTrust] as zeroTrust
+    [QuantumCrypto] as quantum
+}
+
+package "Middleware" {
+    [RateLimit] as rateLimit
+    [IPBlock] as ipBlock
+    [Auth] as auth
+    [Batch] as batch
+    [Version] as version
+}
+
+package "Monitoring" {
+    [Metrics] as metrics
+    [AuditLogger] as audit
+    [AnomalyDetector] as anomaly
+}
+
+package "Cache" {
+    [TokenCache] as tokenCache
+    [DistributedCache] as distCache
+}
+
+package "API" {
+    [RESTEndpoints] as rest
+    [GraphQL] as graphql
+}
+
+package "Providers" {
+    [Facebook]
+    [Twitter]
+    [GitHub]
+}
+
+package "Admin UI" {
+    [TokenManagement] as tokenUI
+    [Dashboard] as dashboard
+}
+
+' Relationships
+server --> tokenMgr
+server --> deviceFlow
+server --> Storage
+
+tokenMgr --> pwdVal
+tokenMgr --> webauthn
+tokenMgr --> jwkRot
+tokenMgr --> TokenCache
+
+Storage --> Redis
+Storage --> MongoDB
+Storage --> PostgreSQL
+
+rest --> server
+graphql --> server
+
+rateLimit --> metrics
+ipBlock --> audit
+auth --> tokenMgr
+batch --> metrics
+
+tokenCache --> distCache
+distCache --> Redis
+
+Facebook --> server
+Twitter --> server
+GitHub --> server
+
+tokenUI --> rest
+dashboard --> graphql
+
+@enduml
+
+@startuml OAuth2 Security Flow
+
+' Style settings
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundCorner 10
+skinparam sequenceMessageAlign center
+
+title OAuth2 Security Flow
+
+actor Client
+participant "API Gateway" as gateway
+participant "Rate Limiter" as rateLimit
+participant "IP Blocker" as ipBlock
+participant "Auth Middleware" as auth
+participant "OAuth2 Server" as server
+participant "Token Manager" as tokenMgr
+database "Storage" as storage
+participant "Audit Logger" as audit
+
+Client -> gateway: Request
+activate gateway
+
+gateway -> rateLimit: Check Rate Limit
+activate rateLimit
+rateLimit --> gateway: Allow/Deny
+deactivate rateLimit
+
+gateway -> ipBlock: Check IP
+activate ipBlock
+ipBlock --> gateway: Allow/Deny
+deactivate ipBlock
+
+gateway -> auth: Authenticate
+activate auth
+auth -> tokenMgr: Validate Token
+activate tokenMgr
+tokenMgr -> storage: Check Token
+storage --> tokenMgr: Token Status
+tokenMgr --> auth: Valid/Invalid
+deactivate tokenMgr
+auth --> gateway: Authorized/Unauthorized
+deactivate auth
+
+gateway -> server: Process Request
+activate server
+server -> storage: Operation
+storage --> server: Result
+server --> gateway: Response
+deactivate server
+
+gateway -> audit: Log Event
+activate audit
+audit -> storage: Store Event
+audit --> gateway: Logged
+deactivate audit
+
+gateway --> Client: Response
+deactivate gateway
+
+@enduml
+
+@startuml OAuth2 Data Flow
+
+' Style settings
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundCorner 10
+
+title OAuth2 Data Flow
+
+database "Primary Storage" {
+    [Redis] as redis
+    [MongoDB] as mongo
+    [PostgreSQL] as postgres
+}
+
+cloud "Cache Layer" {
+    [Token Cache] as tokenCache
+    [Distributed Cache] as distCache
+}
+
+cloud "Message Queue" {
+    queue "Events" as events
+    queue "Webhooks" as webhooks
+}
+
+node "OAuth2 Server" {
+    [Token Manager] as tokenMgr
+    [Event Publisher] as publisher
+    [Webhook Manager] as webhookMgr
+}
+
+node "Monitoring" {
+    [Metrics Collector] as metrics
+    [Audit Logger] as audit
+}
+
+node "Security" {
+    [Anomaly Detector] as anomaly
+    [Zero Trust Manager] as zeroTrust
+}
+
+' Data flow
+tokenMgr --> tokenCache: Cache tokens
+tokenCache --> distCache: Distribute
+distCache --> redis: Persist
+
+tokenMgr --> mongo: Store tokens
+tokenMgr --> postgres: Store metadata
+
+publisher --> events: Publish events
+webhookMgr --> webhooks: Send webhooks
+
+metrics --> redis: Store metrics
+audit --> mongo: Store audit logs
+
+anomaly --> metrics: Analyze
+zeroTrust --> audit: Monitor
+
+@enduml
+
+@startuml OAuth2 Deployment
+
+' Style settings
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundCorner 10
+
+title OAuth2 Deployment Architecture
+
+cloud "AWS Cloud" {
+    node "EKS Cluster" {
+        node "OAuth2 Pods" {
+            [OAuth2 Server] as server
+            [API Gateway] as gateway
+            [Admin UI] as ui
+        }
+        
+        node "Database Pods" {
+            database "Redis" as redis
+            database "MongoDB" as mongo
+            database "PostgreSQL" as postgres
+        }
+        
+        node "Monitoring Pods" {
+            [Prometheus] as prom
+            [Grafana] as grafana
+        }
+    }
+    
+    node "AWS Services" {
+        [Route53] as dns
+        [CloudWatch] as cloudwatch
+        [S3] as s3
+    }
+}
+
+node "Client Applications" {
+    [Web Apps] as web
+    [Mobile Apps] as mobile
+    [IoT Devices] as iot
+}
+
+' Connections
+dns --> gateway
+gateway --> server
+server --> redis
+server --> mongo
+server --> postgres
+
+web --> dns
+mobile --> dns
+iot --> dns
+
+server --> cloudwatch: Logs
+prom --> cloudwatch: Metrics
+grafana --> prom: Visualize
+
+ui --> server: Manage
+
+@enduml

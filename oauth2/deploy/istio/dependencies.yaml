@@ -1,0 +1,163 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: redis-destination
+spec:
+  host: redis-service
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_CONN
+    connectionPool:
+      tcp:
+        maxConnections: 1000
+        connectTimeout: 30ms
+      http:
+        http1MaxPendingRequests: 1
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+    tls:
+      mode: ISTIO_MUTUAL
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: redis-peer-auth
+spec:
+  selector:
+    matchLabels:
+      app: redis
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: redis-authz
+spec:
+  selector:
+    matchLabels:
+      app: redis
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/default/sa/oauth2-service-account"]
+    to:
+    - operation:
+        methods: ["GET", "SET", "DEL", "EXPIRE"]
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: redis-vs
+spec:
+  hosts:
+  - redis-service
+  tcp:
+  - route:
+    - destination:
+        host: redis-service
+        port:
+          number: 6379
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: ServiceEntry
+metadata:
+  name: external-identity-providers
+spec:
+  hosts:
+  - "api.facebook.com"
+  - "api.github.com"
+  - "api.twitter.com"
+  location: MESH_EXTERNAL
+  ports:
+  - number: 443
+    name: https
+    protocol: HTTPS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: identity-providers-vs
+spec:
+  hosts:
+  - "api.facebook.com"
+  - "api.github.com"
+  - "api.twitter.com"
+  tls:
+  - match:
+    - port: 443
+      sniHosts:
+      - "api.facebook.com"
+      - "api.github.com"
+      - "api.twitter.com"
+    route:
+    - destination:
+        host: "api.facebook.com"
+    - destination:
+        host: "api.github.com"
+    - destination:
+        host: "api.twitter.com"
+    timeout: 5s
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+      retryOn: connect-failure,refused-stream,unavailable,gateway-error
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: identity-providers-destination
+spec:
+  host: "api.facebook.com"
+  trafficPolicy:
+    loadBalancer:
+      simple: ROUND_ROBIN
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 1
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 30s
+      baseEjectionTime: 30s
+    tls:
+      mode: SIMPLE
+---
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: oauth2-telemetry
+spec:
+  selector:
+    matchLabels:
+      app: oauth2-service
+  tracing:
+    - providers:
+      - name: jaeger
+      randomSamplingPercentage: 100.0
+  metrics:
+    - providers:
+      - name: prometheus
+    overrides:
+    - match:
+        metric: REQUEST_COUNT
+        mode: CLIENT_AND_SERVER
+      tagOverrides:
+        response_code:
+          operation: UPSERT
+        response_flags:
+          operation: UPSERT
+        connection_security_policy:
+          operation: UPSERT
+  accessLogging:
+    - providers:
+      - name: envoy

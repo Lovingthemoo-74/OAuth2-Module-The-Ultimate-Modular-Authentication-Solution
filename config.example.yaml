@@ -1,0 +1,128 @@
+# OAuth2 Module Configuration Example
+
+server:
+  port: 8080
+  read_timeout: 15s
+  write_timeout: 15s
+  shutdown_timeout: 5s
+
+jwt:
+  private_key_path: "/path/to/private.pem"
+  public_key_path: "/path/to/public.pem"
+  access_token_expiry: 15m
+  refresh_token_expiry: 7d
+  issuer: "oauth2-module"
+
+redis:
+  host: localhost
+  port: 6379
+  password: "" # Optional
+  db: 0
+
+oauth:
+  authorization_endpoint: "/oauth2/authorize"
+  token_endpoint: "/oauth2/token"
+  userinfo_endpoint: "/oauth2/userinfo"
+  default_scopes:
+    - "profile"
+    - "email"
+  pkce_required: true
+  device_flow:
+    enabled: true
+    code_length: 40
+    user_code_length: 8
+    expires_in: 1800
+    interval: 5
+    verification_uri: "https://example.com/device"
+
+security:
+  enable_mfa: false
+  mfa_issuer: "oauth2-module"
+  session_timeout: 12h
+  max_login_attempts: 5
+  lockout_duration: 15m
+  password_policy:
+    min_length: 12
+    require_uppercase: true
+    require_lowercase: true
+    require_numbers: true
+    require_special: true
+  
+  rate_limit:
+    enabled: true
+    max_requests: 100
+    window: 1m
+    by_ip: true
+    by_user_id: true
+  
+  ip_blocking:
+    enabled: true
+    max_attempts: 5
+    block_duration: 24h
+    attempt_window: 15m
+  
+  audit_log:
+    enabled: true
+    stream_name: oauth2_audit_log
+    retention_days: 90
+    log_requests: true
+    log_auth: true
+    log_admin: true
+  
+  metrics:
+    enabled: true
+    path: /metrics
+    collect_interval: 15s
+    retention_period: 24h
+    enable_goroutines: true
+    enable_memory: true
+    enable_database: true
+    enable_cache: true
+  
+  webauthn:
+    enabled: true
+    rp_display_name: "OAuth2 Service"
+    rp_id: "localhost"
+    rp_origins:
+      - "http://localhost:8080"
+    user_verification: true
+    timeout: 1m
+
+providers:
+  google:
+    enabled: false
+    client_id: ""
+    client_secret: ""
+    redirect_url: "http://localhost:8080/oauth2/callback/google"
+    scopes:
+      - "openid"
+      - "profile"
+      - "email"
+  
+  microsoft:
+    enabled: false
+    client_id: ""
+    client_secret: ""
+    redirect_url: "http://localhost:8080/oauth2/callback/microsoft"
+    scopes:
+      - "openid"
+      - "profile"
+      - "email"
+      - "offline_access"
+  
+  okta:
+    enabled: false
+    client_id: ""
+    client_secret: ""
+    redirect_url: "http://localhost:8080/oauth2/callback/okta"
+    scopes:
+      - "openid"
+      - "profile"
+      - "email"
+
+# Environment variable overrides are supported with the OAUTH2_ prefix
+# Examples:
+# OAUTH2_SERVER_PORT=8080
+# OAUTH2_JWT_ISSUER=my-app
+# OAUTH2_REDIS_PASSWORD=secret
+# OAUTH2_SECURITY_ENABLE_MFA=true

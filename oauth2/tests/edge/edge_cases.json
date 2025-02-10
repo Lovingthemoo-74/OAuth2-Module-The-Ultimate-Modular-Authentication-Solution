@@ -1,0 +1,246 @@
+{
+  "token_tests": {
+    "length_cases": [
+      {
+        "name": "Zero Length",
+        "length": 0,
+        "valid": false,
+        "error": "invalid token length"
+      },
+      {
+        "name": "Minimum Valid Length",
+        "length": 16,
+        "valid": true
+      },
+      {
+        "name": "Maximum Valid Length",
+        "length": 4096,
+        "valid": true
+      },
+      {
+        "name": "Excessive Length",
+        "length": 8192,
+        "valid": false,
+        "error": "invalid token length"
+      }
+    ],
+    "character_cases": [
+      {
+        "name": "Valid Base64",
+        "token": "dGVzdHRva2Vu",
+        "valid": true
+      },
+      {
+        "name": "Invalid Base64",
+        "token": "invalid!@#",
+        "valid": false,
+        "error": "invalid token format"
+      },
+      {
+        "name": "Empty String",
+        "token": "",
+        "valid": false,
+        "error": "invalid token length"
+      },
+      {
+        "name": "Whitespace",
+        "token": "  ",
+        "valid": false,
+        "error": "invalid token format"
+      },
+      {
+        "name": "Unicode",
+        "token": "τσκεν",
+        "valid": false,
+        "error": "invalid token format"
+      },
+      {
+        "name": "Control Characters",
+        "token": "\u0000\u0001\u0002",
+        "valid": false,
+        "error": "invalid token format"
+      },
+      {
+        "name": "SQL Injection",
+        "token": "' OR '1'='1",
+        "valid": false,
+        "error": "invalid token format"
+      },
+      {
+        "name": "XSS",
+        "token": "<script>alert(1)</script>",
+        "valid": false,
+        "error": "invalid token format"
+      }
+    ]
+  },
+  "scope_tests": {
+    "format_cases": [
+      {
+        "name": "Valid Scopes",
+        "scopes": ["read", "write"],
+        "valid": true
+      },
+      {
+        "name": "Empty Scope List",
+        "scopes": [],
+        "valid": true
+      },
+      {
+        "name": "Empty Scope String",
+        "scopes": [""],
+        "valid": false,
+        "error": "invalid scope"
+      },
+      {
+        "name": "Whitespace Scope",
+        "scopes": [" "],
+        "valid": false,
+        "error": "invalid scope"
+      },
+      {
+        "name": "Invalid Characters",
+        "scopes": ["read/write"],
+        "valid": false,
+        "error": "invalid scope"
+      },
+      {
+        "name": "Duplicate Scopes",
+        "scopes": ["read", "read"],
+        "valid": false,
+        "error": "duplicate scope"
+      },
+      {
+        "name": "Case Sensitivity",
+        "scopes": ["READ", "read"],
+        "valid": false,
+        "error": "duplicate scope"
+      },
+      {
+        "name": "Very Long Scope",
+        "scopes": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+        "valid": false,
+        "error": "invalid scope"
+      }
+    ]
+  },
+  "time_tests": {
+    "expiration_cases": [
+      {
+        "name": "Valid Future Expiration",
+        "issued_at": "now",
+        "expires_in": "1h",
+        "valid": true
+      },
+      {
+        "name": "Already Expired",
+        "issued_at": "-1h",
+        "expires_in": "1h",
+        "valid": false,
+        "error": "token expired"
+      },
+      {
+        "name": "Zero Duration",
+        "issued_at": "now",
+        "expires_in": "0s",
+        "valid": false,
+        "error": "invalid duration"
+      },
+      {
+        "name": "Negative Duration",
+        "issued_at": "now",
+        "expires_in": "-1h",
+        "valid": false,
+        "error": "invalid duration"
+      },
+      {
+        "name": "Far Future",
+        "issued_at": "now",
+        "expires_in": "8760h",
+        "valid": false,
+        "error": "expiration too long"
+      },
+      {
+        "name": "Zero Time",
+        "issued_at": "zero",
+        "expires_in": "1h",
+        "valid": false,
+        "error": "invalid time"
+      }
+    ]
+  },
+  "boundary_tests": {
+    "numeric_cases": [
+      {
+        "name": "Zero",
+        "value": 0,
+        "valid": true
+      },
+      {
+        "name": "Positive",
+        "value": 1,
+        "valid": true
+      },
+      {
+        "name": "Negative",
+        "value": -1,
+        "valid": false,
+        "error": "invalid value"
+      },
+      {
+        "name": "Max Int64",
+        "value": "9223372036854775807",
+        "valid": false,
+        "error": "value too large"
+      },
+      {
+        "name": "Min Int64",
+        "value": "-9223372036854775808",
+        "valid": false,
+        "error": "invalid value"
+      }
+    ],
+    "string_cases": [
+      {
+        "name": "Empty String",
+        "value": "",
+        "valid": false,
+        "error": "empty string"
+      },
+      {
+        "name": "Single Character",
+        "value": "a",
+        "valid": true
+      },
+      {
+        "name": "Max Length",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "valid": true
+      },
+      {
+        "name": "Exceeds Max Length",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "valid": false,
+        "error": "string too long"
+      },
+      {
+        "name": "Invalid UTF-8",
+        "value": "\uFFFF\uFFFE\uFFFD",
+        "valid": false,
+        "error": "invalid utf-8"
+      }
+    ]
+  },
+  "concurrency_tests": {
+    "token_generation": {
+      "concurrent_requests": 100,
+      "expected_unique_tokens": 100,
+      "timeout_seconds": 5
+    },
+    "race_conditions": {
+      "concurrent_requests": 100,
+      "timeout_seconds": 5,
+      "expected_errors": []
+    }
+  }
+}

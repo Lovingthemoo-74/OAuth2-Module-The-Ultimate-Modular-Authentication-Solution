@@ -1,0 +1,63 @@
+{
+  "min_coverage": 80.0,
+  "priorities": {
+    "security": 95.0,
+    "core": 90.0,
+    "api": 85.0,
+    "util": 80.0
+  },
+  "exclude": [
+    "vendor/",
+    "mocks/",
+    "docs/",
+    "examples/",
+    "scripts/"
+  ],
+  "critical_paths": {
+    "oauth2/security/": {
+      "min_coverage": 95.0,
+      "require_edge_cases": true,
+      "require_error_cases": true
+    },
+    "oauth2/core/": {
+      "min_coverage": 90.0,
+      "require_edge_cases": true,
+      "require_error_cases": true
+    },
+    "oauth2/api/": {
+      "min_coverage": 85.0,
+      "require_edge_cases": true,
+      "require_error_cases": true
+    }
+  },
+  "test_requirements": {
+    "unit_tests": {
+      "required": true,
+      "coverage_weight": 0.4
+    },
+    "integration_tests": {
+      "required": true,
+      "coverage_weight": 0.3
+    },
+    "edge_case_tests": {
+      "required": true,
+      "coverage_weight": 0.2
+    },
+    "performance_tests": {
+      "required": true,
+      "coverage_weight": 0.1
+    }
+  },
+  "coverage_types": {
+    "line": true,
+    "branch": true,
+    "function": true,
+    "statement": true
+  },
+  "reporting": {
+    "output_format": "json",
+    "include_uncovered_lines": true,
+    "include_complexity_metrics": true,
+    "include_priority_analysis": true
+  }
+}
