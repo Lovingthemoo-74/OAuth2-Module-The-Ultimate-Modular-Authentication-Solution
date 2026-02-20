@@ -19,8 +19,8 @@
   "author": "Company Name",
   "license": "MIT",
   "dependencies": {
-    "axios": "^1.6.0",
-    "express": "^4.18.2",
+    "axios": "^1.13.5",
+    "express": "^4.22.1",
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
